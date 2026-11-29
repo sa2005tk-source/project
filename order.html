@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>สั่งจองผลผลิต | เกษตรกาญจน์</title>
+  <style>
+    /* CSS พื้นฐานเพื่อให้ทดลองกรอกฟอร์มบนมือถือได้สะดวกตามตัวอย่าง Lab 3.7.3 */
+    body { font-family: system-ui, Tahoma, sans-serif; margin: 0; padding: 1rem; line-height: 1.5; }
+    label { display: block; margin-top: 1rem; font-weight: 600; }
+    input, select, textarea, button { font-size: 1rem; width: 100%; box-sizing: border-box; padding: .6rem; margin-top: .25rem; }
+    button { margin-top: 1.5rem; min-height: 48px; background: #15803d; color: #fff; border: 0; border-radius: 8px; }
+    fieldset { margin-top: 1rem; border-radius: 8px; }
+    fieldset label { display: flex; gap: .5rem; align-items: center; font-weight: 400; margin-top: .5rem; }
+    fieldset input { width: auto; }
+    .hint { font-size: .875rem; color: #4b5563; margin-top: .25rem; }
+    .confirm-box { display: none; margin-top: 1.25rem; padding: 1rem; border: 1px solid #15803d; border-radius: 8px; background: #f0fdf4; }
+    .confirm-box.is-visible { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>สั่งจองผลผลิตทางการเกษตร</h1>
+    <p><a href="index.html">กลับหน้าแรก</a></p>
+  </header>
+
+  <main>
+    <form id="order-form" action="#" method="post">
+      <label for="fullname">ชื่อ-นามสกุลผู้สั่งจอง</label>
+      <input id="fullname" name="fullname" type="text" autocomplete="name" required>
+
+      <label for="phone">เบอร์โทรศัพท์</label>
+      <p id="phone-hint" class="hint">กรอกตัวเลข 9–10 หลัก ขึ้นต้นด้วย 0 เช่น 0812345678</p>
+      <input id="phone" name="phone" type="tel" autocomplete="tel" pattern="0[0-9]{8,9}"
+             placeholder="0812345678" aria-describedby="phone-hint" required>
+
+      <label for="email">อีเมลสำหรับรับหลักฐานการจอง (ไม่บังคับ)</label>
+      <input id="email" name="email" type="email" autocomplete="email" placeholder="name@example.com">
+
+      <label for="product">เลือกผลผลิตที่ต้องการจอง</label>
+      <select id="product" name="product" required>
+        <option value="">-- เลือกผลผลิต --</option>
+        <option value="dragonfruit">แก้วมังกร — สวนลุงสมชาย (65 บาท/กก.)</option>
+        <option value="banana">กล้วยหอม — สวนริมแคว (38 บาท/หวี)</option>
+        <option value="veggie">ชุดผักสดตามฤดูกาล — สวนคุณทัศณีย์ (50 บาท/ชุด)</option>
+      </select>
+
+      <label for="qty">จำนวนที่สั่งจอง (กก. / หวี / ชุด)</label>
+      <input id="qty" name="qty" type="number" inputmode="numeric" min="1" max="50" value="1" required>
+
+      <label for="pickup-date">วันที่ต้องการรับผลผลิต</label>
+      <input id="pickup-date" name="pickup_date" type="date" required>
+
+      <fieldset>
+        <legend>วิธีรับสินค้า</legend>
+        <label><input type="radio" name="shipping" value="delivery" checked> จัดส่งถึงบ้าน</label>
+        <label><input type="radio" name="shipping" value="pickup"> รับด้วยตนเองที่สวน</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>ช่องทางการชำระเงิน</legend>
+        <label><input type="radio" name="payment" value="promptpay" checked> พร้อมเพย์ (สแกน QR Code)</label>
+        <label><input type="radio" name="payment" value="cod"> ชำระเมื่อรับสินค้ากับเกษตรกร</label>
+      </fieldset>
+
+      <label for="address">ที่อยู่จัดส่ง (กรณีเลือกจัดส่งถึงบ้าน)</label>
+      <textarea id="address" name="address" rows="3" autocomplete="street-address" placeholder="บ้านเลขที่ หมู่ ตำบล อำเภอ จังหวัด รหัสไปรษณีย์"></textarea>
+
+      <button type="submit">ยืนยันคำสั่งซื้อ</button>
+    </form>
+
+    <section id="order-result" class="confirm-box" aria-live="polite">
+      <h2>บันทึกคำสั่งจองเบื้องต้นเรียบร้อยแล้ว</h2>
+      <p id="order-summary"></p>
+    </section>
+  </main>
+
+  <footer>
+    <address>
+      สอบถามเกษตรกรโดยตรง: <a href="tel:0810000000">081-000-0000</a>
+    </address>
+  </footer>
+
+  <script>
+    (function () {
+      var form = document.getElementById("order-form");
+      var resultBox = document.getElementById("order-result");
+      var summaryText = document.getElementById("order-summary");
+
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (!form.checkValidity()) {
+          form.reportValidity();
+          return;
+        }
+
+        var fullname = document.getElementById("fullname").value.trim();
+        var phone = document.getElementById("phone").value.trim();
+        var productSelect = document.getElementById("product");
+        var productLabel = productSelect.options[productSelect.selectedIndex].text;
+        var qty = document.getElementById("qty").value;
+        var pickupDate = document.getElementById("pickup-date").value;
+        var shipping = form.querySelector('input[name="shipping"]:checked').parentElement.textContent.trim();
+        var payment = form.querySelector('input[name="payment"]:checked').parentElement.textContent.trim();
+
+        summaryText.textContent =
+          "ผู้สั่งจอง: " + fullname +
+          " | โทร: " + phone +
+          " | รายการ: " + productLabel +
+          " | จำนวน: " + qty +
+          " | วันที่รับ: " + pickupDate +
+          " | วิธีรับ: " + shipping +
+          " | ชำระเงิน: " + payment;
+
+        resultBox.classList.add("is-visible");
+        resultBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    })();
+  </script>
+</body>
+</html>
